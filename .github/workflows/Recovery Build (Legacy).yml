@@ -22,7 +22,7 @@ on:
       DEVICE_PATH:
         description: 'DEVICE_PATH'
         required: true
-        default: 'device/infinix/Infinix-X6515'
+        default: 'device/infinix/X6515'
       COMMON_TREE_URL:
         description: 'COMMON_TREE_URL (if no common tree, leave blank)'
         required: false
@@ -32,11 +32,11 @@ on:
       DEVICE_NAME:
         description: 'DEVICE_NAME'
         required: true
-        default: 'Infinix-X6515'
+        default: 'X6515'
       MAKEFILE_NAME:
         description: 'MAKEFILE_NAME'
         required: true
-        default: 'omni_Infinix-X6515'
+        default: 'omni_X6515'
       BUILD_TARGET:
         description: 'BUILD_TARGET'
         required: true
