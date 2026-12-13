@@ -163,8 +163,8 @@ jobs:
     - name: Kompresi Ulang Ramdisk GZIP Level 9 (< 32MB)
       if: always()
       run: |
-        OUT_DIR="out/target/product/${{ github.event.inputs.DEVICE_NAME }}"
-        DEV_DIR="${{ github.event.inputs.DEVICE_PATH }}"
+        OUT_DIR="$PWD/out/target/product/${{ github.event.inputs.DEVICE_NAME }}"
+        DEV_DIR="$PWD/${{ github.event.inputs.DEVICE_PATH }}"
         if [ -d "$OUT_DIR/recovery/root" ]; then
           find "$OUT_DIR/recovery/root" -type f \( -name "*.so" -o -perm -111 \) -exec llvm-strip --strip-unneeded {} + 2>/dev/null || true
           (cd "$OUT_DIR/recovery/root" && find . | cpio -o -H newc | gzip -9 -f > "$OUT_DIR/ramdisk-recovery.img")
@@ -177,11 +177,20 @@ jobs:
             --pagesize 2048 \
             --ramdisk_offset 0x11a88000 \
             --tags_offset 0x07808000 \
+            --os_version 12 \
+            --os_patch_level 2099-12-31 \
             --cmdline "bootopt=64S3,32N2,64N2 buildvariant=user" \
             -o "$OUT_DIR/boot.img"
+          out/host/linux-x86/bin/avbtool add_hash_footer \
+            --image "$OUT_DIR/boot.img" \
+            --partition_size 33554432 \
+            --partition_name boot \
+            --prop com.android.build.boot.fingerprint:$(cat "$OUT_DIR/build_fingerprint.txt") \
+            --prop com.android.build.boot.os_version:12
           ls -la "$OUT_DIR/boot.img"
         fi
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
+
 
     - name: Upload to Release
       if: always() && hashFiles('workspace/out/target/product/*/boot.img') != ''
