@@ -165,8 +165,9 @@ jobs:
       run: |
         OUT_DIR="out/target/product/${{ github.event.inputs.DEVICE_NAME }}"
         DEV_DIR="${{ github.event.inputs.DEVICE_PATH }}"
-        if [ -f "$OUT_DIR/ramdisk-recovery.cpio" ]; then
-          gzip -9 -f -c "$OUT_DIR/ramdisk-recovery.cpio" > "$OUT_DIR/ramdisk-recovery.img"
+        if [ -d "$OUT_DIR/recovery/root" ]; then
+          find "$OUT_DIR/recovery/root" -type f \( -name "*.so" -o -perm -111 \) -exec llvm-strip --strip-unneeded {} + 2>/dev/null || true
+          (cd "$OUT_DIR/recovery/root" && find . | cpio -o -H newc | gzip -9 -f > "$OUT_DIR/ramdisk-recovery.img")
           python3 system/tools/mkbootimg/mkbootimg.py \
             --kernel "$DEV_DIR/prebuilt/kernel" \
             --ramdisk "$OUT_DIR/ramdisk-recovery.img" \
@@ -178,11 +179,12 @@ jobs:
             --tags_offset 0x07808000 \
             --cmdline "bootopt=64S3,32N2,64N2 buildvariant=user" \
             -o "$OUT_DIR/boot.img"
-          ls -lh "$OUT_DIR/boot.img"
+          ls -la "$OUT_DIR/boot.img"
         fi
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Upload to Release
+      if: always() && hashFiles('workspace/out/target/product/*/boot.img') != ''
       uses: softprops/action-gh-release@v2
       with:
         files: | 
