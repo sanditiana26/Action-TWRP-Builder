@@ -148,14 +148,21 @@ jobs:
         sudo ln -s /usr/bin/python2 /usr/bin/python
       continue-on-error: true
 
+    - name: Strip Vendor Blobs
+      run: |
+        echo "Ukuran vendor sebelum strip:"
+        du -sh ${{ github.event.inputs.DEVICE_PATH }}/recovery/root/vendor
+        find ${{ github.event.inputs.DEVICE_PATH }}/recovery/root/vendor -type f \( -name "*.so" -o -path "*/bin/*" \) -exec llvm-strip --strip-all {} + 2>/dev/null || true
+        echo "Ukuran vendor setelah strip:"
+        du -sh ${{ github.event.inputs.DEVICE_PATH }}/recovery/root/vendor
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
+
     - name: Building recovery
       run: |
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
         lunch ${{ github.event.inputs.MAKEFILE_NAME }}-eng && make clean && make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc --all)
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
-
-    
 
     - name: Upload to Release
       if: always() && hashFiles('workspace/out/target/product/*/boot.img') != ''
