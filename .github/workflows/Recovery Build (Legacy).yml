@@ -157,11 +157,36 @@ jobs:
         du -sh ${{ github.event.inputs.DEVICE_PATH }}/recovery/root/vendor
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
+    
     - name: Building recovery
       run: |
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
         lunch ${{ github.event.inputs.MAKEFILE_NAME }}-eng && make clean && make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc --all)
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
+
+    - name: Repack Ramdisk Max Compression (GZIP -9)
+      if: always() && hashFiles('workspace/out/target/product/*/ramdisk-recovery.img') != ''
+      run: |
+        OUT_DIR="out/target/product/${{ github.event.inputs.DEVICE_NAME }}"
+        if [ ! -f "$OUT_DIR/boot.img" ] || [ $(stat -c%s "$OUT_DIR/boot.img") -gt 33554432 ]; then
+          echo "Memadatkan ulang ramdisk dengan gzip -9..."
+          gzip -dc "$OUT_DIR/ramdisk-recovery.img" | gzip -9 > "$OUT_DIR/ramdisk-recovery-max.img"
+          out/host/linux-x86/bin/mkbootimg \
+            --kernel "$OUT_DIR/kernel" \
+            --ramdisk "$OUT_DIR/ramdisk-recovery-max.img" \
+            --cmdline "bootopt=64S3,32N2,64N2 buildvariant=user" \
+            --base 0x40078000 \
+            --pagesize 2048 \
+            --os_version 12 \
+            --os_patch_level 2099-12-31 \
+            --header_version 2 \
+            --ramdisk_offset 0x11a88000 \
+            --tags_offset 0x07808000 \
+            --dtb ${{ github.event.inputs.DEVICE_PATH }}/prebuilt/dtb.img \
+            --output "$OUT_DIR/boot.img"
+          echo "Ukuran boot.img baru: $(stat -c%s "$OUT_DIR/boot.img") bytes"
+        fi
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Upload to Release
