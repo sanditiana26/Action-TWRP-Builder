@@ -148,16 +148,7 @@ jobs:
         sudo ln -s /usr/bin/python2 /usr/bin/python
       continue-on-error: true
 
-    - name: Strip Vendor Blobs
-      run: |
-        echo "Ukuran vendor sebelum strip:"
-        du -sh ${{ github.event.inputs.DEVICE_PATH }}/recovery/root/vendor
-        find ${{ github.event.inputs.DEVICE_PATH }}/recovery/root/vendor -type f \( -name "*.so" -o -path "*/bin/*" \) -exec llvm-strip --strip-all {} + 2>/dev/null || true
-        echo "Ukuran vendor setelah strip:"
-        du -sh ${{ github.event.inputs.DEVICE_PATH }}/recovery/root/vendor
-      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
-
-    
+  
     - name: Building recovery
       run: |
         source build/envsetup.sh
